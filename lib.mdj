@@ -1,0 +1,228 @@
+@startuml LibraryManagementSystem
+
+!define ENTITY class
+!define VALUE_OBJECT class
+!define SERVICE class
+
+' Library Management System Classes
+
+ENTITY Library {
+    - libraryId: String
+    - name: String
+    - address: String
+    - phone: String
+    - email: String
+    --
+    + addBook(book: Book): void
+    + removeBook(bookId: String): void
+    + searchBooks(criteria: String): List<Book>
+    + registerMember(member: Member): void
+    + issueLoan(loan: Loan): void
+    + returnBook(loanId: String): void
+}
+
+ENTITY Book {
+    - bookId: String
+    - isbn: String
+    - title: String
+    - author: String
+    - publisher: String
+    - publicationYear: int
+    - genre: String
+    - totalCopies: int
+    - availableCopies: int
+    - location: String
+    --
+    + updateAvailability(copies: int): void
+    + isAvailable(): boolean
+    + getBookDetails(): String
+}
+
+ENTITY Member {
+    - memberId: String
+    - firstName: String
+    - lastName: String
+    - email: String
+    - phone: String
+    - address: String
+    - membershipDate: Date
+    - membershipType: MembershipType
+    - isActive: boolean
+    --
+    + updateProfile(details: Map): void
+    + renewMembership(): void
+    + suspend(): void
+    + activate(): void
+}
+
+ENTITY Staff {
+    - staffId: String
+    - firstName: String
+    - lastName: String
+    - email: String
+    - phone: String
+    - position: String
+    - hireDate: Date
+    - salary: double
+    --
+    + processLoan(loan: Loan): void
+    + processReturn(loanId: String): void
+    + addNewBook(book: Book): void
+    + generateReports(): void
+}
+
+ENTITY Loan {
+    - loanId: String
+    - memberId: String
+    - bookId: String
+    - staffId: String
+    - issueDate: Date
+    - dueDate: Date
+    - returnDate: Date
+    - status: LoanStatus
+    - fine: double
+    --
+    + calculateFine(): double
+    + extendDueDate(days: int): void
+    + markAsReturned(): void
+    + isOverdue(): boolean
+}
+
+ENTITY Reservation {
+    - reservationId: String
+    - memberId: String
+    - bookId: String
+    - reservationDate: Date
+    - expiryDate: Date
+    - status: ReservationStatus
+    --
+    + cancelReservation(): void
+    + convertToLoan(): Loan
+    + isExpired(): boolean
+}
+
+ENTITY Fine {
+    - fineId: String
+    - loanId: String
+    - memberId: String
+    - amount: double
+    - reason: String
+    - issueDate: Date
+    - paymentDate: Date
+    - status: FineStatus
+    --
+    + calculateAmount(): double
+    + payFine(): void
+    + waiveFine(): void
+}
+
+ENTITY Author {
+    - authorId: String
+    - firstName: String
+    - lastName: String
+    - biography: String
+    - birthDate: Date
+    - nationality: String
+    --
+    + getFullName(): String
+    + addBook(book: Book): void
+}
+
+ENTITY Publisher {
+    - publisherId: String
+    - name: String
+    - address: String
+    - phone: String
+    - email: String
+    - website: String
+    --
+    + addBook(book: Book): void
+    + getPublishedBooks(): List<Book>
+}
+
+ENTITY Category {
+    - categoryId: String
+    - name: String
+    - description: String
+    --
+    + addBook(book: Book): void
+    + getBooksByCategory(): List<Book>
+}
+
+enum MembershipType {
+    STUDENT
+    FACULTY
+    REGULAR
+    PREMIUM
+}
+
+enum LoanStatus {
+    ACTIVE
+    RETURNED
+    OVERDUE
+    LOST
+}
+
+enum ReservationStatus {
+    ACTIVE
+    FULFILLED
+    CANCELLED
+    EXPIRED
+}
+
+enum FineStatus {
+    PENDING
+    PAID
+    WAIVED
+}
+
+SERVICE LibraryService {
+    + searchBooks(query: String): List<Book>
+    + issueLoan(memberId: String, bookId: String): Loan
+    + returnBook(loanId: String): void
+    + reserveBook(memberId: String, bookId: String): Reservation
+    + calculateFines(memberId: String): double
+    + generateMembershipCard(member: Member): void
+}
+
+SERVICE NotificationService {
+    + sendDueReminder(member: Member, loan: Loan): void
+    + sendOverdueNotice(member: Member, loan: Loan): void
+    + sendReservationAlert(member: Member, book: Book): void
+    + sendFineNotice(member: Member, fine: Fine): void
+}
+
+' Relationships
+Library ||--o{ Book : "manages"
+Library ||--o{ Member : "has"
+Library ||--o{ Staff : "employs"
+Library ||--o{ Loan : "tracks"
+
+Member ||--o{ Loan : "borrows"
+Member ||--o{ Reservation : "reserves"
+Member ||--o{ Fine : "pays"
+
+Book ||--o{ Loan : "loaned in"
+Book ||--o{ Reservation : "reserved in"
+Book }o--|| Author : "written by"
+Book }o--|| Publisher : "published by"
+Book }o--|| Category : "belongs to"
+
+Staff ||--o{ Loan : "processes"
+
+Loan ||--o| Fine : "may incur"
+
+Author ||--o{ Book : "writes"
+Publisher ||--o{ Book : "publishes"
+Category ||--o{ Book : "contains"
+
+LibraryService ..> Library : "uses"
+LibraryService ..> Book : "uses"
+LibraryService ..> Member : "uses"
+LibraryService ..> Loan : "uses"
+
+NotificationService ..> Member : "notifies"
+NotificationService ..> Loan : "uses"
+NotificationService ..> Fine : "uses"
+
+@enduml
